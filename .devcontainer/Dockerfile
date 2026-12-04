@@ -19,21 +19,6 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     tzdata \
     \
-    # Make GCC 14 the default compiler
-    && apt-get install -y --no-install-recommends \
-    build-essential \
-    gcc-14 \
-    g++-14 \
-    && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 140 \
-                           --slave   /usr/bin/g++ g++ /usr/bin/g++-14 \
-    \
-    # Make clang 20 the default compiler
-    && apt-get install -y --no-install-recommends \
-    clang-20 \
-    clang++-20 \
-    && update-alternatives --install /usr/bin/clang   clang   /usr/bin/clang-20   200 \
-                           --slave   /usr/bin/clang++ clang++ /usr/bin/clang++-20 \
-    \
     # Install utility commands
     && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -46,6 +31,31 @@ RUN apt-get update \
     pipx \
     time \
     vim \
+    \
+    # Make GCC 15, the version available on the AtCoder online judge, the default compiler.
+    # Ubuntu 24.04 ships GCC 14 at the latest, so take GCC 15 from the toolchain PPA.
+    && apt-get install -y --no-install-recommends \
+    build-essential \
+    gcc-14 \
+    g++-14 \
+    && mkdir -p -m 755 /etc/apt/keyrings \
+    && curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xC8EC952E2A0E1FBDC5090F6A2C277A0A352154E5" -o /etc/apt/keyrings/ubuntu-toolchain-r.asc \
+    && echo "deb [signed-by=/etc/apt/keyrings/ubuntu-toolchain-r.asc] https://ppa.launchpadcontent.net/ubuntu-toolchain-r/test/ubuntu noble main" > /etc/apt/sources.list.d/ubuntu-toolchain-r.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+    gcc-15 \
+    g++-15 \
+    && update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-15 150 \
+                           --slave   /usr/bin/g++ g++ /usr/bin/g++-15 \
+    \
+    # Make clang 21, the version available on the AtCoder online judge, the default compiler
+    && curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/keyrings/llvm.asc \
+    && echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" > /etc/apt/sources.list.d/llvm.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+    clang-21 \
+    && update-alternatives --install /usr/bin/clang   clang   /usr/bin/clang-21   210 \
+                           --slave   /usr/bin/clang++ clang++ /usr/bin/clang++-21 \
     \
     # Install Node.js 24 (LTS) from NodeSource
     && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
@@ -107,7 +117,7 @@ RUN cd /tmp \
     && tar xf Python-3.13.7.tar.xz \
     && cd Python-3.13.7 \
     && ln -s /usr/lib/llvm-18/lib/libbolt_rt_instr.a /usr/lib/libbolt_rt_instr.a \
-    && ./configure --enable-optimizations --with-lto=full --with-strict-overflow --enable-bolt \
+    && ./configure CC=gcc-14 CXX=g++-14 --enable-optimizations --with-lto=full --with-strict-overflow --enable-bolt \
     && make -j$(nproc) \
     && make altinstall \
     && cd .. \
